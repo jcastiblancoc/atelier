@@ -1,0 +1,203 @@
+# Atelier — Track FREE (100% local, OSS)
+# Levanta toda la plataforma MLOps en local con un comando: `make up`.
+#
+# Servicios:
+#   postgres  — metastore compartido (bases: airflow, mlflow, metabase)
+#   minio     — almacén de objetos S3-compatible (artefactos de MLflow)
+#   redis     — online store para features (Feast, Fase 2)
+#   mlflow    — experiment tracking + model registry
+#   airflow   — orquestador (webserver + scheduler, LocalExecutor)
+#   metabase  — BI / consumo de predicciones
+#
+# Equivalencias track PAID (ver docs/two-track-strategy.md):
+#   postgres+minio → BigQuery + GCS/S3 · mlflow → Vertex/SageMaker Registry
+#   airflow → Composer/MWAA · metabase → Looker/Tableau
+#
+# Todo lo configurable vive en platform/local/.env (ver .env.example).
+
+name: atelier
+
+x-airflow-common: &airflow-common
+  image: apache/airflow:2.9.3-python3.11
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-atelier}:${POSTGRES_PASSWORD:-atelier}@postgres:5432/airflow
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "true"
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:-}
+    # Conexión a los backends del track free, visible para los DAGs:
+    ATELIER_PROFILE: ${ATELIER_PROFILE:-local}
+    MLFLOW_TRACKING_URI: http://mlflow:5000
+    AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-atelier}
+    AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-atelier123}
+    MLFLOW_S3_ENDPOINT_URL: http://minio:9000
+    DUCKDB_PATH: /opt/airflow/data/atelier.duckdb
+    _PIP_ADDITIONAL_REQUIREMENTS: ${AIRFLOW_PIP_DEPS:-mlflow==2.14.3 duckdb==1.0.0 boto3 pandas}
+  volumes:
+    - ../../pipelines/airflow/dags:/opt/airflow/dags
+    - ../../models:/opt/airflow/models
+    - ../../data:/opt/airflow/data
+    - airflow-logs:/opt/airflow/logs
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-atelier}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-atelier}
+      POSTGRES_DB: atelier
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./init-multiple-dbs.sh:/docker-entrypoint-initdb.d/init-multiple-dbs.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-atelier}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:RELEASE.2024-06-13T22-53-53Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-atelier}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-atelier123}
+    ports:
+      - "${MINIO_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Crea el bucket de artefactos de MLflow al arrancar y termina.
+  minio-setup:
+    image: minio/mc:RELEASE.2024-06-12T14-34-03Z
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 ${MINIO_ROOT_USER:-atelier} ${MINIO_ROOT_PASSWORD:-atelier123} &&
+      mc mb --ignore-existing local/mlflow &&
+      mc mb --ignore-existing local/atelier-data &&
+      echo 'Buckets listos: mlflow, atelier-data';
+      "
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.14.3
+    command: >
+      /bin/sh -c "
+      pip install --no-cache-dir psycopg2-binary boto3 >/dev/null &&
+      mlflow server
+        --host 0.0.0.0 --port 5000
+        --backend-store-uri postgresql+psycopg2://${POSTGRES_USER:-atelier}:${POSTGRES_PASSWORD:-atelier}@postgres:5432/mlflow
+        --artifacts-destination s3://mlflow
+        --serve-artifacts
+      "
+    environment:
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-atelier}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-atelier123}
+      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
+    ports:
+      - "${MLFLOW_PORT:-5000}:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-setup:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:5000/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  airflow-init:
+    <<: *airflow-common
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        airflow db migrate
+        airflow users create \
+          --username "${AIRFLOW_ADMIN_USER:-admin}" \
+          --password "${AIRFLOW_ADMIN_PASSWORD:-admin}" \
+          --firstname Atelier --lastname Admin \
+          --role Admin --email admin@atelier.local || true
+    restart: on-failure
+
+  airflow-webserver:
+    <<: *airflow-common
+    command: webserver
+    ports:
+      - "${AIRFLOW_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler
+    depends_on:
+      postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "airflow jobs check --job-type SchedulerJob --hostname \"$${HOSTNAME}\""]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+  metabase:
+    image: metabase/metabase:v0.50.8
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: metabase
+      MB_DB_PORT: 5432
+      MB_DB_USER: ${POSTGRES_USER:-atelier}
+      MB_DB_PASS: ${POSTGRES_PASSWORD:-atelier}
+      MB_DB_HOST: postgres
+    ports:
+      - "${METABASE_PORT:-3000}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail http://localhost:3000/api/health || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 15
+
+volumes:
+  postgres-data:
+  minio-data:
+  redis-data:
+  airflow-logs:

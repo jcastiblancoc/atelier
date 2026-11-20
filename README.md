@@ -152,9 +152,14 @@ make deploy-cloud
 
 | Si quieres entender… | Lee |
 |---|---|
+| **Cómo construir esto paso a paso (empieza aquí)** | [`docs/build-guide.md`](docs/build-guide.md) |
 | El diseño completo y por qué | [`docs/architecture.md`](docs/architecture.md) |
 | Cómo se activa lo de pago | [`docs/two-track-strategy.md`](docs/two-track-strategy.md) |
 | Las decisiones de arquitectura | [`docs/adr/`](docs/adr/) |
 | Cómo se opera en producción | [`docs/runbooks/`](docs/runbooks/) |
 | Cómo un DS sube un modelo | [`docs/model-onboarding.md`](docs/model-onboarding.md) |
 | El plan por fases | [`docs/roadmap.md`](docs/roadmap.md) |
+
+> 💡 **¿Primera vez?** Abre [`docs/build-guide.md`](docs/build-guide.md): es la guía de obra módulo a módulo
+> (M0 → M14), donde cada módulo termina una feature funcionando y explica *qué hacer, cómo verificarlo y por
+> qué va en ese orden*.
