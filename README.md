@@ -107,6 +107,19 @@ atelier-mlops-platform/
 
 Requisitos: Docker, `kind` o `minikube`, `kubectl`, `helm`, `make`, Python 3.11.
 
+Para trabajar en el esquema de datos local (M2), instala sus dependencias en un entorno aislado:
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -p 'test_schema.py' -v
+```
+
+El esquema de `products`, `transactions`, `inventory` y `store_traffic` está definido en
+`pipelines/schema.py`; todavía no crea una base de datos persistente ni carga datos. El resto del
+quickstart describe objetivos de las fases siguientes.
+
 ```bash
 # 1. Levanta toda la plataforma local (Airflow, MLflow, MinIO, Postgres, Redis, Feast, Metabase)
 make up
