@@ -4,6 +4,15 @@ Welcome! This directory contains comprehensive explanations of the Atelier MLOps
 
 ## 🎯 Start Here: Documentation Map
 
+### **For Quick Visual Understanding** 🆕
+
+0. **[INTERACTIVE_DIAGRAM_GUIDE.md](INTERACTIVE_DIAGRAM_GUIDE.md)**
+   - **What:** Click-to-explore visual architecture (HTML + CSS + JavaScript)
+   - **Who should read:** Visual learners, architects, non-technical stakeholders
+   - **Time:** 5 minutes
+   - **Key takeaway:** See all components (Fase 0 services + Fase 1 modules), click to learn what/why/how
+   - **Access:** Open `interactive_architecture.html` in any browser (no dependencies)
+
 ### **For Understanding Architecture**
 
 1. **[EXPLANATION_PHASE_0_FOUNDATION.md](EXPLANATION_PHASE_0_FOUNDATION.md)**
@@ -44,10 +53,12 @@ Welcome! This directory contains comprehensive explanations of the Atelier MLOps
 
 ## 📚 Reading Order by Role
 
-### **I want to understand the whole platform**
-1. Start with EXPLANATION_PHASE_0_FOUNDATION.md
-2. Then EXPLANATION_PHASE_1_ARCHITECTURE.md
-3. Then EXPLANATION_PHASE_1_HOW_IT_WORKS.md
+### **I want to understand the whole platform (5 min visual + 15 min deep dive)**
+1. **Start:** Open `interactive_architecture.html` → Click components to understand what/why/how
+2. Then: EXPLANATION_PHASE_0_FOUNDATION.md
+3. Then: EXPLANATION_PHASE_1_ARCHITECTURE.md
+4. Then: EXPLANATION_PHASE_1_HOW_IT_WORKS.md
+5. **Deep Dive:** EXPLANATION_PHASE_1_MODULES.md
 
 ### **I want to understand the code**
 1. Start with EXPLANATION_PHASE_1_MODULES.md

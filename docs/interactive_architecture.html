@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atelier MLOps Platform - Interactive Architecture</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .diagram-wrapper {
+            background: white;
+            border-radius: 10px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            margin-bottom: 30px;
+        }
+        
+        .phase-section {
+            margin-bottom: 50px;
+        }
+        
+        .phase-title {
+            font-size: 1.8em;
+            color: #667eea;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .components-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .component {
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .component.fase0 {
+            border-left: 5px solid #3498db;
+        }
+        
+        .component.fase0:hover {
+            border-color: #3498db;
+            box-shadow: 0 8px 20px rgba(52, 152, 219, 0.3);
+            transform: translateY(-5px);
+        }
+        
+        .component.fase1 {
+            border-left: 5px solid #e74c3c;
+        }
+        
+        .component.fase1:hover {
+            border-color: #e74c3c;
+            box-shadow: 0 8px 20px rgba(231, 76, 60, 0.3);
+            transform: translateY(-5px);
+        }
+        
+        .component-name {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        
+        .component-tech {
+            font-size: 0.85em;
+            color: #666;
+            font-style: italic;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+        
+        .modal-content {
+            background-color: white;
+            margin: auto;
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        
+        .modal-header {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .modal-tech {
+            background: #f5f5f5;
+            padding: 8px 12px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+            color: #666;
+        }
+        
+        .modal-section {
+            margin-bottom: 15px;
+        }
+        
+        .modal-section-title {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 8px;
+            font-size: 1.1em;
+        }
+        
+        .modal-section-text {
+            color: #555;
+            line-height: 1.6;
+            font-size: 0.95em;
+        }
+        
+        .close {
+            color: #999;
+            float: right;
+            font-size: 1.8em;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 1;
+        }
+        
+        .close:hover,
+        .close:focus {
+            color: #333;
+        }
+        
+        .legend {
+            display: flex;
+            gap: 30px;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #ddd;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .legend-box {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            border-left: 5px solid;
+        }
+        
+        .legend-box.fase0 {
+            border-left-color: #3498db;
+            background: #ecf0f1;
+        }
+        
+        .legend-box.fase1 {
+            border-left-color: #e74c3c;
+            background: #ecf0f1;
+        }
+        
+        .footer {
+            text-align: center;
+            color: white;
+            margin-top: 20px;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏭 Atelier MLOps Platform</h1>
+            <p>Interactive Architecture Diagram - Click any component for details</p>
+        </div>
+        
+        <div class="diagram-wrapper">
+            <!-- FASE 0: INFRASTRUCTURE -->
+            <div class="phase-section">
+                <div class="phase-title">📦 Fase 0: Infrastructure & Foundation</div>
+                <div class="components-grid">
+                    <div class="component fase0" onclick="showModal('postgres')">
+                        <div class="component-name">PostgreSQL</div>
+                        <div class="component-tech">Data Storage</div>
+                    </div>
+                    <div class="component fase0" onclick="showModal('mlflow')">
+                        <div class="component-name">MLflow</div>
+                        <div class="component-tech">Model Tracking</div>
+                    </div>
+                    <div class="component fase0" onclick="showModal('metabase')">
+                        <div class="component-name">Metabase</div>
+                        <div class="component-tech">BI & Dashboards</div>
+                    </div>
+                    <div class="component fase0" onclick="showModal('airflow')">
+                        <div class="component-name">Apache Airflow</div>
+                        <div class="component-tech">Orchestration</div>
+                    </div>
+                    <div class="component fase0" onclick="showModal('minio')">
+                        <div class="component-name">MinIO</div>
+                        <div class="component-tech">S3-Compatible Storage</div>
+                    </div>
+                    <div class="component fase0" onclick="showModal('redis')">
+                        <div class="component-name">Redis</div>
+                        <div class="component-tech">Cache & Sessions</div>
+                    </div>
+                    <div class="component fase0" onclick="showModal('docker')">
+                        <div class="component-name">Docker</div>
+                        <div class="component-tech">Containerization</div>
+                    </div>
+                    <div class="component fase0" onclick="showModal('makefile')">
+                        <div class="component-name">Makefile</div>
+                        <div class="component-tech">Build Automation</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- FASE 1: ML PIPELINE -->
+            <div class="phase-section">
+                <div class="phase-title">🧠 Fase 1: Demand Forecast Model</div>
+                <div class="components-grid">
+                    <div class="component fase1" onclick="showModal('config')">
+                        <div class="component-name">config.py</div>
+                        <div class="component-tech">Configuration</div>
+                    </div>
+                    <div class="component fase1" onclick="showModal('features')">
+                        <div class="component-name">features.py</div>
+                        <div class="component-tech">Feature Engineering</div>
+                    </div>
+                    <div class="component fase1" onclick="showModal('train')">
+                        <div class="component-name">train.py</div>
+                        <div class="component-tech">Model Training</div>
+                    </div>
+                    <div class="component fase1" onclick="showModal('predict')">
+                        <div class="component-name">predict.py</div>
+                        <div class="component-tech">Inference</div>
+                    </div>
+                    <div class="component fase1" onclick="showModal('metrics')">
+                        <div class="component-name">metrics.py</div>
+                        <div class="component-tech">Evaluation</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- LEGEND -->
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-box fase0"></div>
+                    <span>Fase 0: Infrastructure Services (Shared by all models)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box fase1"></div>
+                    <span>Fase 1: ML Pipeline Components (Demand Forecast)</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>Atelier © 2024 | Decoupled MLOps Platform for Retail | <a href="https://github.com/jcastiblancoc/atelier" style="color: white;">GitHub Repository</a></p>
+        </div>
+    </div>
+    
+    <!-- MODALS for each component -->
+
+    <div id="postgresModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('postgres')">&times;</span>
+            <div class="modal-header">PostgreSQL Database</div>
+            <div class="modal-tech">🔧 PostgreSQL 14+</div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">What?</div>
+                <div class="modal-section-text">Central data warehouse storing all retail transactions, inventory, products, and predictions</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Why?</div>
+                <div class="modal-section-text">Reliable, ACID-compliant database ensuring data integrity. Perfect for structured retail data with complex relationships.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">How?</div>
+                <div class="modal-section-text">All Fase 0 scripts seed data via Docker. Fase 1 reads raw data for features, writes predictions back.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Coupling with Fase 0/1</div>
+                <div class="modal-section-text">Fase 1 train.py queries transactions, inventory, store_traffic tables. Writes forecast_predictions table.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Key Details</div>
+                <div class="modal-section-text">• products: Catalog with IDs, names, categories<br>• transactions: Historical sales with quantity, price, timestamp<br>• inventory: Stock levels by product and store<br>• store_traffic: Customer count by store and hour<br>• forecast_predictions: Output of Fase 1 model</div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="mlflowModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('mlflow')">&times;</span>
+            <div class="modal-header">MLflow Model Tracking</div>
+            <div class="modal-tech">🔧 MLflow 2.0+</div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">What?</div>
+                <div class="modal-section-text">Tracks all model training runs, hyperparameters, metrics, and artifacts for reproducibility</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Why?</div>
+                <div class="modal-section-text">Version control for ML experiments. Prevents "did it work better?" confusion. Enables rollback to previous models.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">How?</div>
+                <div class="modal-section-text">Fase 1 train.py logs parameters, metrics (MAE, RMSE), and trained model to MLflow server.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Coupling with Fase 0/1</div>
+                <div class="modal-section-text">train.py imports mlflow, logs runs. predict.py can load latest production model from MLflow.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Key Details</div>
+                <div class="modal-section-text">• Hyperparameters: learning_rate, max_depth, n_estimators<br>• Metrics: MAE, RMSE, R² score for train & test<br>• Artifacts: Trained XGBoost model, feature encoders<br>• Tags: model_type=demand_forecast, tier=production</div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="metabaseModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('metabase')">&times;</span>
+            <div class="modal-header">Metabase BI & Dashboards</div>
+            <div class="modal-tech">🔧 Metabase 50+</div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">What?</div>
+                <div class="modal-section-text">Business Intelligence tool creating dashboards from forecast_predictions and actual sales</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Why?</div>
+                <div class="modal-section-text">Non-technical stakeholders (product, sales) need to see forecast accuracy and trends without SQL queries.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">How?</div>
+                <div class="modal-section-text">Metabase connects to PostgreSQL, creates visualizations of model predictions vs actuals.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Coupling with Fase 0/1</div>
+                <div class="modal-section-text">Reads forecast_predictions table. Shows accuracy, trend analysis, store-level performance.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Key Details</div>
+                <div class="modal-section-text">• Forecast Accuracy: Predicted vs Actual demand by product<br>• Store Performance: Forecast quality by location<br>• Trend Analysis: Model confidence intervals and seasonality<br>• Anomalies: Unusual patterns triggering retraining alerts</div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="airflowModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('airflow')">&times;</span>
+            <div class="modal-header">Apache Airflow Orchestration</div>
+            <div class="modal-tech">🔧 Airflow 2.0+</div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">What?</div>
+                <div class="modal-section-text">Schedules and monitors Fase 1 training and prediction pipelines. Handles dependencies and retries.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Why?</div>
+                <div class="modal-section-text">Models need daily/hourly retraining. Airflow ensures: seed data → train → predict → Metabase updates.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">How?</div>
+                <div class="modal-section-text">DAGs defined in Python. Each task wraps Fase 1 scripts. Runs on schedule (e.g., daily 2 AM).</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Coupling with Fase 0/1</div>
+                <div class="modal-section-text">Airflow DAG calls: make seed → make train → make predict. Monitors failures.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Key Details</div>
+                <div class="modal-section-text">• daily_forecast_train: Seed → feature engineering → train model<br>• hourly_forecast_predict: Load model → predict next 24h → write to Postgres<br>• weekly_evaluation: Measure actual vs predicted, alert if accuracy drops</div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="minioModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('minio')">&times;</span>
+            <div class="modal-header">MinIO S3-Compatible Storage</div>
+            <div class="modal-tech">🔧 MinIO / S3</div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">What?</div>
+                <div class="modal-section-text">Stores large artifacts: raw datasets, feature matrices, model binaries, historical predictions</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Why?</div>
+                <div class="modal-section-text">PostgreSQL stores structured data; MinIO stores blobs. Local dev (MinIO) ↔ Production (AWS S3) with same code.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">How?</div>
+                <div class="modal-section-text">Fase 1 can optionally export feature matrices as Parquet to MinIO. MLflow artifacts stored here.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Coupling with Fase 0/1</div>
+                <div class="modal-section-text">Optional: train.py exports feature_matrix.parquet to MinIO for backup/audit. Same S3 API in AWS production.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Key Details</div>
+                <div class="modal-section-text">• feature_matrix_YYYYMMDD.parquet: 25+ features for all products/stores<br>• model_xgboost_v1.pkl: Serialized model binary<br>• training_logs_YYYYMMDD.json: Feature statistics, data quality metrics</div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="redisModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('redis')">&times;</span>
+            <div class="modal-header">Redis Cache & Sessions</div>
+            <div class="modal-tech">🔧 Redis 7+</div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">What?</div>
+                <div class="modal-section-text">Fast caching layer for predictions and session data. Enables low-latency inference.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Why?</div>
+                <div class="modal-section-text">Store frequently-accessed predictions in-memory. 1000x faster than disk. Prevents redundant computations.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">How?</div>
+                <div class="modal-section-text">predict.py can cache recent forecasts by product+store. API checks Redis before querying Postgres.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Coupling with Fase 0/1</div>
+                <div class="modal-section-text">Optional for Fase 1. If Fase 2 (FastAPI) added, Redis becomes critical for API response times.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Key Details</div>
+                <div class="modal-section-text">• Cache predictions: forecast[product_123][store_456] → 24h forecast in Redis<br>• Session tracking: Track user interactions with recommendations<br>• Rate limiting: Prevent API abuse (Fase 2 feature)</div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="dockerModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('docker')">&times;</span>
+            <div class="modal-header">Docker Containerization</div>
+            <div class="modal-tech">🔧 Docker & Docker Compose</div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">What?</div>
+                <div class="modal-section-text">Packages all services (Postgres, MLflow, Metabase, Redis) + Fase 1 scripts as containers</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Why?</div>
+                <div class="modal-section-text">Reproducible environments. "It works on my machine" → it works everywhere. Easy local dev & cloud deployment.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">How?</div>
+                <div class="modal-section-text">docker-compose.yml defines services. make up starts all containers. make seed populates data.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Coupling with Fase 0/1</div>
+                <div class="modal-section-text">Fase 1 scripts run inside container or on host. Same entry point: make train, make predict.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Key Details</div>
+                <div class="modal-section-text">• postgres: DB on port 5432<br>• mlflow: Tracking server on port 5000<br>• metabase: BI on port 3000<br>• redis: Cache on port 6379<br>• minio: S3 clone on port 9000</div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="makefileModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('makefile')">&times;</span>
+            <div class="modal-header">Makefile Build Automation</div>
+            <div class="modal-tech">🔧 GNU Make</div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">What?</div>
+                <div class="modal-section-text">Simple commands (make up, make train, make predict) abstract away complexity</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Why?</div>
+                <div class="modal-section-text">No need to remember 20 docker/python commands. Consistent interface across team. Encapsulates best practices.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">How?</div>
+                <div class="modal-section-text">Each target runs Docker command or Python script. make help shows all targets.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Coupling with Fase 0/1</div>
+                <div class="modal-section-text">make train calls models/demand-forecast/train.py inside container. Same for make predict.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Key Details</div>
+                <div class="modal-section-text">• make up: Start all services<br>• make down: Stop services<br>• make seed: Populate sample data<br>• make train: Train demand forecast model<br>• make predict: Run inference<br>• make test: Run pytest suite</div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="configModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('config')">&times;</span>
+            <div class="modal-header">config.py - Configuration Module</div>
+            <div class="modal-tech">🔧 Python Dataclass</div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">What?</div>
+                <div class="modal-section-text">Central parameter store for entire Fase 1 pipeline. Defines defaults for local dev & production cloud.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Why?</div>
+                <div class="modal-section-text">Single source of truth. Change config_obj.train_test_split in one place, affects all downstream components.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">How?</div>
+                <div class="modal-section-text">DemandForecastConfig dataclass with 20+ params. DEFAULT_CONFIG for free tier, PRODUCTION_CONFIG for paid tier.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Coupling with Fase 0/1</div>
+                <div class="modal-section-text">All Fase 1 modules import: from config import DEFAULT_CONFIG. Fase 0 agnostic to config choices.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Key Details</div>
+                <div class="modal-section-text">• train_test_split: 0.8 (80% train, 20% test)<br>• feature_lag_days: [1, 7, 14] (capture weekly patterns)<br>• xgboost_params: n_estimators=100, max_depth=7, learning_rate=0.1<br>• batch_size: 1000 (inference batch size)<br>• db_host, db_name: Postgres connection (DEFAULT: localhost, production: RDS endpoint)</div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="featuresModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('features')">&times;</span>
+            <div class="modal-header">features.py - Feature Engineering</div>
+            <div class="modal-tech">🔧 Pandas, NumPy</div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">What?</div>
+                <div class="modal-section-text">Transforms raw PostgreSQL data into 25+ ML-ready features capturing retail patterns</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Why?</div>
+                <div class="modal-section-text">Raw data (timestamp, quantity) → ML features (day_of_week, lag_7_days, inventory_ratio). Quality features = accurate model.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">How?</div>
+                <div class="modal-section-text">create_features() reads transactions/inventory/traffic from Postgres, creates lags, rolling averages, temporal features.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Coupling with Fase 0/1</div>
+                <div class="modal-section-text">Reads: products, transactions, inventory, store_traffic tables. Output: feature_matrix DataFrame with 25+ columns.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Key Details</div>
+                <div class="modal-section-text">• Lags: lag_1_day, lag_7_days, lag_14_days (capture seasonality)<br>• Rolling: rolling_mean_3, rolling_mean_7 (smooth noise)<br>• Temporal: day_of_week, day_of_month, week_of_year (calendar patterns)<br>• Cross: inventory_ratio, traffic_ratio (causal relationships)<br>• Target: demand_next_7_days (what we predict)</div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="trainModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('train')">&times;</span>
+            <div class="modal-header">train.py - Model Training</div>
+            <div class="modal-tech">🔧 XGBoost, Scikit-learn, MLflow</div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">What?</div>
+                <div class="modal-section-text">Main orchestrator: reads data → engineers features → trains XGBoost → logs to MLflow → saves predictions</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Why?</div>
+                <div class="modal-section-text">Encapsulates entire training workflow. Called daily by Airflow. Single entry point: python train.py.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">How?</div>
+                <div class="modal-section-text">1) Read Postgres, 2) Create features, 3) Train/test split, 4) Fit XGBoost, 5) Evaluate metrics, 6) Log to MLflow, 7) Write to Postgres.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Coupling with Fase 0/1</div>
+                <div class="modal-section-text">Read: ALL Fase 0 tables. Write: forecast_predictions table. Log: MLflow (Fase 0). Import: config, features, metrics.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Key Details</div>
+                <div class="modal-section-text">1. Load config (DEFAULT or PRODUCTION)<br>2. Connect to PostgreSQL (from config)<br>3. Read transactions, inventory, store_traffic<br>4. Call features.create_features() → 25+ features<br>5. Train/test split (config.train_test_split)<br>6. Fit XGBoost model with config.xgboost_params<br>7. Evaluate: MAE, RMSE, R² on test set<br>8. Log to MLflow: params, metrics, model artifact<br>9. Write predictions to forecast_predictions table<br>10. Return trained model</div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="predictModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('predict')">&times;</span>
+            <div class="modal-header">predict.py - Inference / Predictions</div>
+            <div class="modal-tech">🔧 XGBoost, joblib</div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">What?</div>
+                <div class="modal-section-text">Loads trained model, generates predictions for next 7 days for all products/stores</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Why?</div>
+                <div class="modal-section-text">Business needs daily forecasts. Run hourly to update Redis cache. Lightweight compared to training.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">How?</div>
+                <div class="modal-section-text">Load latest model from MLflow (or disk), create features for next 7 days, batch predict, write to Postgres.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Coupling with Fase 0/1</div>
+                <div class="modal-section-text">Read: config, latest features. Load: model from MLflow. Write: forecast_predictions table. Query: products, stores.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Key Details</div>
+                <div class="modal-section-text">1. Load config & latest model from MLflow<br>2. For next 7 days: create features (features.py)<br>3. Predict demand: model.predict(X_future)<br>4. Format predictions (product_id, store_id, forecast_date, predicted_demand)<br>5. Write to PostgreSQL forecast_predictions table<br>6. Optional: Cache in Redis for fast API access<br>7. Return prediction DataFrame</div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="metricsModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('metrics')">&times;</span>
+            <div class="modal-header">metrics.py - Evaluation Metrics</div>
+            <div class="modal-tech">🔧 Scikit-learn, NumPy</div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">What?</div>
+                <div class="modal-section-text">Computes model performance metrics: MAE, RMSE, R², MAPE. Detects data drift.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Why?</div>
+                <div class="modal-section-text">Know if model is performing well or degrading. Trigger retraining if metrics drop below threshold.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">How?</div>
+                <div class="modal-section-text">Compare predicted vs actual demand. Calculate regression metrics. Flag anomalies.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Coupling with Fase 0/1</div>
+                <div class="modal-section-text">Called by train.py and evaluation DAG. Returns metrics dict logged to MLflow.</div>
+            </div>
+            
+            <div class="modal-section">
+                <div class="modal-section-title">Key Details</div>
+                <div class="modal-section-text"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function showModal(componentId) {
+            document.getElementById(componentId + 'Modal').style.display = 'block';
+        }
+        
+        function closeModal(componentId) {
+            document.getElementById(componentId + 'Modal').style.display = 'none';
+        }
+        
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) {
+                event.target.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
