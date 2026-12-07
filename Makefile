@@ -63,16 +63,27 @@ seed: .venv
 	@echo "✅ Datos cargados en Postgres (products, transactions, inventory, store_traffic)"
 
 # ============================================================================
-# TRAIN: Entrena modelos de referencia
+# TRAIN: Entrena modelos de Fase 1
 # ============================================================================
-train:
-	@echo "🤖 Entrenando modelos de referencia (Fase 1 — todavía no implementado)..."
-	@echo "   Cuando Fase 1 esté lista, aquí irá:"
-	@echo "   - models/demand-forecast/train.py"
-	@echo "   - models/recommendations/train.py"
+train: .venv
+	@echo "🤖 Entrenando modelo de demanda (Fase 1)..."
+	. $(VENV)/bin/activate && python -m models.demand_forecast.train
+	@echo "✅ Entrenamiento completado"
 	@echo ""
-	@echo "   Por ahora, usa:"
-	@echo "   $$ docker compose -f platform/local/docker-compose.yml exec airflow-webserver airflow dags list"
+	@echo "Resultados disponibles en:"
+	@echo "   MLflow:    http://localhost:5500  (consulta experimento 'demand-forecast')"
+	@echo "   Postgres:  tabla 'forecast_predictions'"
+
+# ============================================================================
+# PREDICT: Hace predicciones con el modelo entrenado
+# ============================================================================
+predict: .venv
+	@echo "🔮 Haciendo predicciones (Fase 1)..."
+	. $(VENV)/bin/activate && python -m models.demand_forecast.predict
+	@echo "✅ Predicciones completadas"
+	@echo ""
+	@echo "Predicciones guardadas en:"
+	@echo "   Postgres:  tabla 'forecast_predictions'""
 
 # ============================================================================
 # DEPLOY: Despliega modelos en Kubernetes (kind)
