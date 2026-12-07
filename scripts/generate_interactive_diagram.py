@@ -320,7 +320,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         </div>
         
         <div class="footer">
-            <p>Atelier © 2024 | Decoupled MLOps Platform for Retail | <a href="https://github.com/jcastiblancoc/atelier" style="color: white;">GitHub Repository</a></p>
+            <p>Atelier © 2026 | Decoupled MLOps Platform for Retail | <a href="https://github.com/jcastiblancoc/atelier" style="color: white;">GitHub Repository</a></p>
         </div>
     </div>
     
